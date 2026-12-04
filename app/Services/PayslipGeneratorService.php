@@ -100,6 +100,56 @@ class PayslipGeneratorService
         return $generated;
     }
 
+    /**
+     * Generate payslips for all (or selected) payrolls and return them as a zip download.
+     */
+    public function generateBatchPayslipsZip(array $payrollIds = null)
+    {
+        $generated = $this->generateBatchPayslips($payrollIds);
+
+        if (empty($generated)) {
+            throw new \Exception('No payslips were generated.');
+        }
+
+        $zipFilename = 'payslips_' . now()->format('Y-m-d_His') . '.zip';
+        $zipPath = storage_path('app/temp/' . $zipFilename);
+
+        // Ensure temp directory exists
+        $tempDir = dirname($zipPath);
+        if (!is_dir($tempDir)) {
+            mkdir($tempDir, 0755, true);
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new \Exception('Could not create zip file.');
+        }
+
+        foreach ($generated as $item) {
+            $path = $item['file_path'];
+            $filename = basename($path);
+
+            $fullPath = null;
+            if (Storage::disk('local')->exists($path)) {
+                $fullPath = Storage::disk('local')->path($path);
+            } elseif (Storage::disk('public')->exists($path)) {
+                $fullPath = Storage::disk('public')->path($path);
+            }
+
+            if ($fullPath && file_exists($fullPath)) {
+                $zip->addFile($fullPath, $filename);
+            }
+        }
+
+        $zip->close();
+
+        $response = response()->download($zipPath, $zipFilename, [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
+
+        return $response;
+    }
+
     public function downloadPayslip(Payroll $payroll, bool $force = false)
     {
         $filename = $this->buildFilename($payroll);
@@ -110,7 +160,6 @@ class PayslipGeneratorService
         // Force regeneration if requested
         if ($force) {
             try {
-                dd($payroll);
                 // Attempt to overwrite by regenerating
                 $this->generatePayslip($payroll);
             } catch (\Exception $e) {

@@ -34,6 +34,17 @@ class PayslipController extends Controller
         ]);
     }
 
+    /**
+     * Generate all payslips and return them as a zip download.
+     */
+    public function generateBatchZip(Request $request)
+    {
+        $payrollIds = $request->input('payroll_ids', []);
+        $payrollIds = !empty($payrollIds) ? $payrollIds : null;
+
+        return $this->payslipGenerator->generateBatchPayslipsZip($payrollIds);
+    }
+
     public function downloadPayslip(Payroll $payroll)
     {
         $force = (bool) request()->query('force', false);

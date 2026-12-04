@@ -22,4 +22,5 @@ Route::prefix('payslips')->name('payslips.')->group(function () {
     Route::get('/{payroll}/preview', [PayslipController::class, 'previewPayslip'])->name('preview');
     Route::get('/{payroll}/download', [PayslipController::class, 'downloadPayslip'])->name('download');
     Route::post('/batch', [PayslipController::class, 'generateBatch'])->name('batch');
+    Route::post('/batch-zip', [PayslipController::class, 'generateBatchZip'])->name('batch.zip');
 });

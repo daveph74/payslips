@@ -355,12 +355,12 @@
                 return;
             }
 
-            generatePayslips(selected);
+            generatePayslipsZip(selected);
         }
 
         function generateAll() {
-            if (confirm('Are you sure you want to generate payslips for all records?')) {
-                generatePayslips([]);
+            if (confirm('Are you sure you want to generate payslips for all records? They will be zipped for download.')) {
+                generatePayslipsZip([]);
             }
         }
 
@@ -389,6 +389,50 @@
                 .catch(error => {
                     console.error('Error:', error);
                     alert('An error occurred while generating payslips.');
+                });
+        }
+
+        function generatePayslipsZip(payrollIds) {
+            const formData = new FormData();
+            payrollIds.forEach(id => formData.append('payroll_ids[]', id));
+
+            fetch('{{ route("payslips.batch.zip") }}', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: formData,
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.text().then(text => {
+                            throw new Error(text || 'Failed to generate payslips');
+                        });
+                    }
+                    const disposition = response.headers.get('Content-Disposition');
+                    let filename = 'payslips_' + new Date().toISOString().slice(0, 10) + '.zip';
+                    if (disposition && disposition.includes('filename=')) {
+                        const match = disposition.match(/filename="?([^";\n]+)"?/);
+                        if (match) filename = match[1].trim();
+                    }
+                    return response.blob().then(blob => ({ blob, filename }));
+                })
+                .then(({ blob, filename }) => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
+                    alert('Payslips generated and downloaded successfully!');
+                    location.reload();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while generating payslips: ' + (error.message || 'Unknown error'));
                 });
         }
     </script>
