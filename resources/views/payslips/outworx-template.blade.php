@@ -378,7 +378,7 @@
                 </tr>
                 <tr style="background-color: #f8f9fa; font-weight: bold;">
                     <td>Total Deductions</td>
-                    <td class="amount-cell">{{ number_format($payroll->deductions + $payroll->tax, 2) }}</td>
+                    <td class="amount-cell">{{ number_format($payroll->total_deductions, 2) }}</td>
                 </tr>
             </tbody>
         </table>

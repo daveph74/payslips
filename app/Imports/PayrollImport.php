@@ -57,18 +57,13 @@ class PayrollImport implements ToModel, WithHeadingRow
         $tax = (float) $this->cleanNumber($row['withholding_tax'] ?? $row['Withholding_Tax'] ?? $row['Withholding Tax'] ?? $row['tax'] ?? 0);
         $loans = (float) $this->cleanNumber($row['loans'] ?? $row['Loans'] ?? 0);
         $otherDeductions = (float) $this->cleanNumber($row['others_authorized_deductions'] ?? $row['Others_Authorized_Deductions'] ?? $row['Others Authorized Deductions'] ?? 0);
+        $unpaidAbsences = (float) $this->cleanNumber($row['unpaid_absences_tardiness'] ?? $row['Unpaid_Absences_Tardiness'] ?? $row['Unpaid Absences, Tardiness'] ?? 0);
 
-        // Calculate total deductions
-        $totalDeductions = $socialSecurity + $philHealth + $pagIbig + $tax + $loans + $otherDeductions;
-        $deductions = (float) $this->cleanNumber($row['total_deductions'] ?? $row['Total_Deductions'] ?? $row['Total Deductions'] ?? $row['deductions'] ?? $totalDeductions);
-
-        // If we don't have a total deductions column value, use our calculated total
-        if ($deductions == 0 && $totalDeductions > 0) {
-            $deductions = $totalDeductions;
-        }
-
-        // If we have a calculated net pay, use it; otherwise calculate it
-        $netPay = $this->cleanNumber($row[' Net_Pay '] ?? $row['Net_Pay'] ?? $row['Net Pay'] ?? ($basicSalary + $allowances + $overtime + $bonus + $extraMonth - $deductions));
+        // Totals are always computed from the line items so the payslip adds up,
+        // even if the spreadsheet's own Total_Deductions / Net_Pay columns are wrong.
+        $totalEarnings = $basicSalary + $allowances + $overtime + $bonus + $extraMonth;
+        $deductions = $socialSecurity + $philHealth + $pagIbig + $tax + $loans + $unpaidAbsences + $otherDeductions;
+        $netPay = $totalEarnings - $deductions;
 
         return new Payroll([
             'employee_id' => $employee->id,
@@ -84,13 +79,13 @@ class PayrollImport implements ToModel, WithHeadingRow
             'pay_date' => $this->parseDate($payDate),
             'status' => 'pending',
             // New detailed fields from CSV
-            'total_earnings' => (float) $this->cleanNumber($row['total_earnings'] ?? $row['Total_Earnings'] ?? $row['Total Earnings'] ?? ($basicSalary + $allowances + $overtime + $bonus + $extraMonth)),
+            'total_earnings' => $totalEarnings,
             'social_security_system' => $socialSecurity,
             'philhealth' => $philHealth,
             'pag_ibig' => $pagIbig,
             'withholding_tax' => $tax,
             'loans' => $loans,
-            'unpaid_absences_tardiness' => (float) $this->cleanNumber($row['unpaid_absences_tardiness'] ?? $row['Unpaid_Absences_Tardiness'] ?? $row['Unpaid Absences, Tardiness'] ?? 0),
+            'unpaid_absences_tardiness' => $unpaidAbsences,
             'others_authorized_deductions' => $otherDeductions,
             'total_deductions' => $deductions, // Use the calculated total deductions
         ]);

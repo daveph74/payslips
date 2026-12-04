@@ -130,9 +130,22 @@ class PayrollImportController extends Controller
         }
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $payrolls = Payroll::with('employee')->latest()->paginate(25);
-        return view('payroll.index', compact('payrolls'));
+        $statuses = ['pending', 'generated', 'sent'];
+        $status = in_array($request->query('status'), $statuses, true) ? $request->query('status') : null;
+
+        $payrolls = Payroll::with('employee')
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->latest()
+            ->paginate(50)
+            ->withQueryString();
+
+        // Counts across all records, not just the current page
+        $statusCounts = Payroll::selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return view('payroll.index', compact('payrolls', 'statuses', 'status', 'statusCounts'));
     }
 }

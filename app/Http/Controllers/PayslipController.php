@@ -17,8 +17,8 @@ class PayslipController extends Controller
 
     public function generatePayslip(Payroll $payroll)
     {
-        $force = (bool) request()->query('force', false);
-        return $this->payslipGenerator->downloadPayslip($payroll, $force);
+        // Always rebuild so the PDF reflects the current payroll data
+        return $this->payslipGenerator->downloadPayslip($payroll, true);
     }
 
     public function generateBatch(Request $request)
@@ -47,8 +47,8 @@ class PayslipController extends Controller
 
     public function downloadPayslip(Payroll $payroll)
     {
-        $force = (bool) request()->query('force', false);
-        return $this->payslipGenerator->downloadPayslip($payroll, $force);
+        // Always rebuild so the PDF reflects the current payroll data
+        return $this->payslipGenerator->downloadPayslip($payroll, true);
     }
 
     public function previewPayslip(Payroll $payroll, Request $request)
